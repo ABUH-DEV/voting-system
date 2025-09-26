@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin — Online Voting (Demo)</title>
+  <meta name="theme-color" content="#0b5cff" />
+  <meta name="color-scheme" content="light" />
+  <link rel="stylesheet" href="./styles.css" />
+  <style>
+    body{
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      margin:0;
+      background: url('https://upload.wikimedia.org/wikipedia/commons/4/49/Flag_of_Kenya.svg') no-repeat center center fixed;
+      background-size: cover;
+      color:#0b1220;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding-bottom:40px;
+    }
+    header{
+      background: rgba(3,3,3,0.6);
+      color: #fff;
+      padding: 14px 20px;
+      position:sticky;top:0;z-index:20;backdrop-filter: blur(4px);
+    }
+    header .top{
+      display:flex;align-items:center;justify-content:space-between;gap:12px;
+    }
+    header a{color:#fff;text-decoration:underline}
+    main{max-width:1100px;margin:28px auto;padding:22px;background: linear-gradient(180deg, rgba(255,255,255,0.97), rgba(250,250,255,0.95));border-radius:12px;box-shadow: 0 20px 50px rgba(2,6,23,0.35)}
+    h1{margin:0;font-size: clamp(1.1rem,2.5vw,1.6rem)}
+    h2{margin:0 0 12px 0;color:#0b2d66;font-size: clamp(1rem, 2vw, 1.25rem)}
+    .muted{color:#64748b}
+    .small{font-size:.9rem;color:#475569}
+    .hidden{display:none}
+    .card{padding:18px;border-radius:10px;background:white;box-shadow:0 6px 18px rgba(11,18,32,0.06)}
+    .grid{display:grid;gap:12px}
+    .grid-2{grid-template-columns:1fr 1fr}
+    .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:12px}
+    .stat{background:#fff;border:1px solid #e6eefc;border-radius:10px;padding:12px}
+    .position-card{background:linear-gradient(180deg,#fff,#fbfdff);padding:14px;border-radius:12px;border:1px solid #e6eefc;box-shadow:0 10px 30px rgba(11,18,32,0.04)}
+    .position-title{font-weight:700;color:#093169;margin-bottom:8px}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px;border-bottom:1px dashed #edf4ff;text-align:left}
+    th{color:#0b2d66}
+    .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    button{background:#0b5cff;color:white;border:none;padding:10px 14px;border-radius:8px;cursor:pointer;margin:4px;font-weight:700;min-height:44px}
+    button.ghost{background:transparent;border:1px solid #cbd5e1;color:#0b2d66}
+    input{padding:10px;border:1px solid #e6edf8;border-radius:8px;min-height:44px}
+    .notice{background:#f8fafc;padding:10px;border-radius:8px;border:1px solid #e6eefc}
+    footer{margin-top:18px;text-align:center;color:#fff;padding:10px}
+    @media (max-width:820px){ .grid-2{grid-template-columns:1fr} }
+    @media (max-width:560px){ body{background-attachment:scroll} main{padding:16px} button{width:100%} }
+    @media (prefers-reduced-motion:reduce){ *{animation-duration:0.01ms!important;animation-iteration-count:1!important;transition-duration:0.01ms!important} }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#mainContent">Skip to main content</a>
+  <header>
+    <div class="top">
+      <h1>Admin — Vote Tally</h1>
+      <nav class="small"><a href="./index.html">← Back to voting</a></nav>
+    </div>
+  </header>
+  <div id="toast" aria-live="polite" aria-atomic="true"></div>
+
+  <section id="loginContainer" class="card" style="max-width:680px;margin:28px auto 0 auto">
+      <h2>Admin Login</h2>
+      <p class="small muted">Default demo admin: <strong>admin</strong> / <strong>Admin@123</strong>. Change after testing.</p>
+      <form id="adminLoginForm" autocomplete="off" style="margin-top:10px">
+        <label for="adminUser">Username</label>
+        <input id="adminUser" required placeholder="admin" />
+        <label for="adminPass" style="margin-top:8px">Password</label>
+        <input id="adminPass" type="password" required placeholder="••••••" />
+        <div id="adminLoginError" class="small" style="color:#b91c1c;margin-top:8px"></div>
+        <div class="row" style="margin-top:12px">
+          <button type="submit">Login</button>
+          <button type="button" id="adminResetForm" class="ghost">Reset</button>
+          <span class="small muted" style="margin-left:auto">Client-side demo auth</span>
+        </div>
+      </form>
+    </section>
+
+  <main id="mainContent" class="hidden">
+    <section class="card">
+      <div class="notice small">This is a demo admin page that reads localStorage key <code>kdvs_users</code>. Do not use for real elections.</div>
+      <div class="stats">
+        <div class="stat"><div class="muted small">Registered voters</div><div id="statRegistered" style="font-weight:800;font-size:1.3rem">0</div></div>
+        <div class="stat"><div class="muted small">Ballots submitted</div><div id="statVoted" style="font-weight:800;font-size:1.3rem">0</div></div>
+        <div class="stat"><div class="muted small">Turnout</div><div id="statTurnout" style="font-weight:800;font-size:1.3rem">0%</div></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button id="btnExportCsv" class="ghost">Export CSV</button>
+        <button id="btnClearData" class="ghost">Clear Demo Data</button>
+        <button id="btnRefresh">Refresh</button>
+        <span style="flex:1"></span>
+        <button id="btnAdminLogout" class="ghost">Logout</button>
+      </div>
+    </section>
+
+    <section style="margin-top:14px" class="grid" id="positions"></section>
+
+    <section id="aspirantsMgmt" class="card" style="margin-top:14px">
+      <h2>Aspirant Applications</h2>
+      <div class="small muted">Approve or reject applications. Approved names appear in the candidates list on the voting page.</div>
+      <div class="row" style="margin-top:8px">
+        <input id="aspSearch" placeholder="Search by name or position" />
+        <a class="btn ghost" href="./aspirants.html" title="Open aspirant application page">Open application page</a>
+      </div>
+      <div id="aspirantsTableWrap" style="margin-top:10px"></div>
+    </section>
+  </main>
+
+  <footer>© Online Voting · <a href="./index.html" style="color:#fff;text-decoration:underline">Back to Voting</a></footer>
+
+<script>
+  const POSITION_LABELS = {
+    president: 'President',
+    governor: 'Governor',
+    senator: 'Senator',
+    mp: 'Member of Parliament (MP)',
+    mca: 'Member of County Assembly (MCA)',
+    women: 'Women Representative',
+    pwd: 'People With Disability Representative',
+    youth: 'Youth Representative'
+  };
+
+  // --- Admin auth (client-side demo) ---
+  const ADMIN_STORE_KEY = 'kdvs_admin_users';
+  const ADMIN_SESSION_KEY = 'kdvs_admin_session';
+
+  function loadAdminUsers(){ try{ return JSON.parse(localStorage.getItem(ADMIN_STORE_KEY)||'{}'); } catch(e){ return {}; } }
+  function saveAdminUsers(u){ localStorage.setItem(ADMIN_STORE_KEY, JSON.stringify(u)); }
+
+  async function sha256Hex(str){
+    const enc = new TextEncoder().encode(str);
+    const buf = await crypto.subtle.digest('SHA-256', enc);
+    const arr = Array.from(new Uint8Array(buf));
+    return arr.map(b=> b.toString(16).padStart(2,'0')).join('');
+  }
+
+  async function ensureDefaultAdmin(){
+    const users = loadAdminUsers();
+    if(!users['admin']){
+      const hash = await sha256Hex('Admin@123');
+      users['admin'] = { passHash: hash, createdAt: new Date().toISOString() };
+      saveAdminUsers(users);
+    }
+  }
+
+  function getAdminSession(){ try{ return JSON.parse(localStorage.getItem(ADMIN_SESSION_KEY)||'null'); } catch(e){ return null; } }
+  function setAdminSession(username, hours){ const exp = Date.now() + (hours*3600*1000); localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify({ username, exp })); }
+  function clearAdminSession(){ localStorage.removeItem(ADMIN_SESSION_KEY); }
+  function isSessionValid(){ const s = getAdminSession(); return !!(s && s.exp && s.exp > Date.now()); }
+
+  async function handleAdminLogin(ev){
+    ev.preventDefault();
+    const user = document.getElementById('adminUser').value.trim();
+    const pass = document.getElementById('adminPass').value;
+    const err = document.getElementById('adminLoginError'); err.textContent='';
+    const users = loadAdminUsers();
+    const rec = users[user];
+    if(!rec){ err.textContent = 'Unknown username'; return; }
+    const hash = await sha256Hex(pass);
+    if(hash !== rec.passHash){ err.textContent = 'Invalid password'; return; }
+    setAdminSession(user, 8);
+    showAdminMain();
+  }
+
+  function showAdminMain(){
+    document.getElementById('loginContainer').classList.add('hidden');
+    document.querySelector('main').classList.remove('hidden');
+    // refresh tallies and applications for authed user
+    adminRefresh();
+  }
+
+  function showAdminLogin(){
+    document.querySelector('main').classList.add('hidden');
+    document.getElementById('loginContainer').classList.remove('hidden');
+  }
+
+  function adminLogout(){ clearAdminSession(); showAdminLogin(); }
+  // --- end admin auth ---
+
+  function toTitleCase(s){ return s.split(' ').map(w=> w.charAt(0).toUpperCase()+w.slice(1)).join(' '); }
+  function loadUsers(){ try{ return JSON.parse(localStorage.getItem('kdvs_users')||'{}'); } catch(e){ return {}; } }
+  function showToast(message, type='info'){
+    const host = document.getElementById('toast');
+    if(!host) return alert(message);
+    const item = document.createElement('div'); item.className='toast-item ' + type; item.innerHTML = `<span>${message}</span>`;
+    const close = document.createElement('button'); close.className='toast-close'; close.textContent='×'; close.setAttribute('aria-label','Close'); close.addEventListener('click', ()=> item.remove());
+    item.appendChild(close); host.appendChild(item); setTimeout(()=> item.remove(), 4000);
+  }
+
+  function tally(){
+    const users = loadUsers();
+    const voterIds = Object.keys(users);
+    const registered = voterIds.length;
+    let votedCount = 0;
+    const tallies = {}; // { position: { candidate: count } }
+
+    voterIds.forEach(id=>{
+      const u = users[id];
+      if(u && u.voted && u.votes){
+        votedCount++;
+        Object.keys(u.votes).forEach(pos=>{
+          const cand = u.votes[pos];
+          if(!tallies[pos]) tallies[pos] = {};
+          tallies[pos][cand] = (tallies[pos][cand]||0) + 1;
+        });
+      }
+    });
+
+    // Update stats
+    document.getElementById('statRegistered').textContent = registered;
+    document.getElementById('statVoted').textContent = votedCount;
+    const turnout = registered ? Math.round((votedCount/registered)*1000)/10 : 0;
+    document.getElementById('statTurnout').textContent = turnout + '%';
+
+    renderTallies(tallies);
+  }
+
+  function renderTallies(tallies){
+    const container = document.getElementById('positions');
+    container.innerHTML = '';
+
+    const positions = Object.keys(tallies).sort();
+    if(positions.length === 0){
+      const empty = document.createElement('div');
+      empty.className = 'card';
+      empty.innerHTML = '<div class="small muted">No votes recorded yet.</div>';
+      container.appendChild(empty);
+      return;
+    }
+
+    positions.forEach(pos=>{
+      const card = document.createElement('div'); card.className = 'position-card';
+      const title = document.createElement('div'); title.className='position-title'; title.textContent = POSITION_LABELS[pos] || pos;
+      card.appendChild(title);
+
+      const table = document.createElement('table');
+      const thead = document.createElement('thead');
+      thead.innerHTML = '<tr><th>Candidate</th><th>Votes</th></tr>';
+      table.appendChild(thead);
+      const tbody = document.createElement('tbody');
+
+      const rows = Object.entries(tallies[pos])
+        .map(([cand,count])=>({ cand, count }))
+        .sort((a,b)=> b.count - a.count || a.cand.localeCompare(b.cand));
+
+      rows.forEach(r=>{
+        const tr = document.createElement('tr');
+        const tdC = document.createElement('td'); tdC.textContent = toTitleCase(r.cand);
+        const tdV = document.createElement('td'); tdV.textContent = r.count;
+        tr.appendChild(tdC); tr.appendChild(tdV);
+        tbody.appendChild(tr);
+      });
+
+      table.appendChild(tbody);
+      card.appendChild(table);
+      container.appendChild(card);
+    });
+  }
+
+  // --- Aspirants management ---
+  function loadAspirants(){ try{ return JSON.parse(localStorage.getItem('kdvs_aspirants')||'{}'); } catch(e){ return {}; } }
+  function saveAspirants(x){ localStorage.setItem('kdvs_aspirants', JSON.stringify(x)); }
+
+  function renderAspirants(){
+    const wrap = document.getElementById('aspirantsTableWrap');
+    const data = loadAspirants();
+    const rows = Object.values(data);
+    const term = (document.getElementById('aspSearch')?.value || '').toLowerCase().trim();
+    if(rows.length === 0){ wrap.innerHTML = '<div class="small muted">No applications yet.</div>'; return; }
+
+    const table = document.createElement('table');
+    const thead = document.createElement('thead');
+    thead.innerHTML = '<tr><th style="width:20%">Name</th><th style="width:20%">Position</th><th>Manifesto</th><th style="width:14%">Status</th><th style="width:18%">Actions</th></tr>';
+    table.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    rows
+      .filter(r=> !term || (String(r.name).toLowerCase().includes(term) || (POSITION_LABELS[r.position]||r.position).toLowerCase().includes(term)))
+      .sort((a,b)=> (a.status===b.status? 0 : (a.status==='pending'? -1 : 1)) || new Date(b.createdAt) - new Date(a.createdAt))
+      .forEach(r=>{
+        const tr = document.createElement('tr');
+        const tdN = document.createElement('td'); tdN.textContent = r.name || '';
+        const tdP = document.createElement('td'); tdP.textContent = POSITION_LABELS[r.position] || r.position;
+        const tdM = document.createElement('td'); tdM.textContent = (r.manifesto||'').slice(0,120) + ((r.manifesto||'').length>120?'…':'');
+        const tdS = document.createElement('td'); tdS.innerHTML = `<span class="badge ${r.status}">${r.status}</span>`;
+        const tdA = document.createElement('td');
+        if(r.status === 'pending'){
+          tdA.innerHTML = `<button class="ghost btn-approve" data-id="${r.id}">Approve</button> <button class="ghost btn-reject" data-id="${r.id}">Reject</button>`;
+        } else if(r.status === 'approved'){
+          tdA.innerHTML = `<button class="ghost btn-reject" data-id="${r.id}">Reject</button>`;
+        } else {
+          tdA.innerHTML = `<button class="ghost btn-approve" data-id="${r.id}">Approve</button>`;
+        }
+        tr.appendChild(tdN); tr.appendChild(tdP); tr.appendChild(tdM); tr.appendChild(tdS); tr.appendChild(tdA);
+        tbody.appendChild(tr);
+      });
+    table.appendChild(tbody);
+    wrap.innerHTML = '';
+    wrap.appendChild(table);
+  }
+
+  document.addEventListener('click', (e)=>{
+    const t = e.target;
+    if(!(t instanceof Element)) return;
+    if(t.classList.contains('btn-approve')){
+      const id = t.getAttribute('data-id');
+      const store = loadAspirants();
+      if(store[id]){ store[id].status = 'approved'; saveAspirants(store); renderAspirants(); showToast('Application approved', 'success'); }
+    }
+    if(t.classList.contains('btn-reject')){
+      const id = t.getAttribute('data-id');
+      const store = loadAspirants();
+      if(store[id]){ store[id].status = 'rejected'; saveAspirants(store); renderAspirants(); showToast('Application rejected', 'info'); }
+    }
+  });
+  // --- end Aspirants management ---
+
+  function exportCsv(){
+    const users = loadUsers();
+    const header = ['voter_id','voted','voted_at','president','governor','senator','mp','mca','women','pwd','youth'];
+    const lines = [header.join(',')];
+    Object.keys(users).forEach(id=>{
+      const u = users[id]||{};
+      const votes = u.votes||{};
+      const row = [
+        id,
+        u.voted ? 'yes':'no',
+        u.votedAt || '',
+        votes.president||'', votes.governor||'', votes.senator||'', votes.mp||'', votes.mca||'', votes.women||'', votes.pwd||'', votes.youth||''
+      ].map(v=> '"'+String(v).replace(/"/g,'""')+'"');
+      lines.push(row.join(','));
+    });
+    const blob = new Blob([lines.join('\n')], { type:'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href=url; a.download='tally.csv'; document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+    showToast('CSV downloaded', 'success');
+  }
+
+  function clearData(){
+    if(confirm('Clear all demo users? This deletes localStorage key kdvs_users.')){
+      localStorage.removeItem('kdvs_users'); showToast('Demo data cleared', 'success'); location.reload();
+    }
+  }
+
+  document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
+  document.getElementById('btnClearData').addEventListener('click', clearData);
+  document.getElementById('btnRefresh').addEventListener('click', adminRefresh);
+  document.getElementById('btnAdminLogout').addEventListener('click', adminLogout);
+  document.getElementById('adminLoginForm').addEventListener('submit', handleAdminLogin);
+  document.getElementById('aspSearch').addEventListener('input', renderAspirants);
+  document.getElementById('adminResetForm').addEventListener('click', ()=>{
+    document.getElementById('adminLoginForm').reset();
+    document.getElementById('adminLoginError').textContent='';
+    document.getElementById('adminUser').focus();
+  });
+
+  function adminRefresh(){ tally(); renderAspirants(); }
+
+  (async function(){
+    await ensureDefaultAdmin();
+    if(isSessionValid()){ showAdminMain(); } else { showAdminLogin(); }
+  })();
+</script>
+</body>
+</html>

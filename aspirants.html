@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Aspirant Application — Online Voting (Demo)</title>
+  <meta name="theme-color" content="#0b5cff" />
+  <meta name="color-scheme" content="light" />
+  <link rel="stylesheet" href="./styles.css" />
+  <style>
+    body{
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      margin:0;
+      background: url('https://upload.wikimedia.org/wikipedia/commons/4/49/Flag_of_Kenya.svg') no-repeat center center fixed;
+      background-size: cover;
+      color:#0b1220;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding-bottom:40px;
+    }
+    header{background: rgba(3,3,3,0.6);color:#fff;padding:14px 20px;position:sticky;top:0;z-index:20;backdrop-filter: blur(4px)}
+    header .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    header a{color:#fff;text-decoration:underline}
+    main{max-width:900px;margin:28px auto;padding:22px;background: linear-gradient(180deg, rgba(255,255,255,0.97), rgba(250,250,255,0.95));border-radius:12px;box-shadow: 0 20px 50px rgba(2,6,23,0.35)}
+    .card{padding:18px;border-radius:10px;background:white;box-shadow:0 6px 18px rgba(11,18,32,0.06)}
+    h1{margin:0;font-size: clamp(1.1rem,2.5vw,1.6rem)}
+    h2{margin:0 0 12px 0;color:#0b2d66;font-size: clamp(1rem, 2vw, 1.25rem)}
+    .muted{color:#64748b}
+    label{display:block;margin:8px 0 6px;font-weight:600;color:#0b2d66}
+    input,select,textarea{width:100%;padding:10px;border:1px solid #e6edf8;border-radius:8px;font-size:0.95rem;min-height:44px}
+    textarea{min-height:120px}
+    button{background:#0b5cff;color:white;border:none;padding:10px 14px;border-radius:8px;cursor:pointer;margin:8px 4px;font-weight:700;min-height:44px}
+    button.ghost{background:transparent;border:1px solid #cbd5e1;color:#0b2d66}
+    .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .notice{background:#f8fafc;padding:10px;border-radius:8px;border:1px solid #e6eefc}
+    .success{background:#ecfdf5;border:1px solid #bbf7d0}
+    @media (max-width:560px){ body{background-attachment:scroll} main{padding:16px} button{width:100%} }
+    @media (prefers-reduced-motion:reduce){ *{animation-duration:0.01ms!important;animation-iteration-count:1!important;transition-duration:0.01ms!important} }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#mainContent">Skip to main content</a>
+  <header>
+    <div class="top">
+      <h1>Aspirant Application</h1>
+      <nav class="small"><a href="./index.html">← Back to voting</a></nav>
+    </div>
+  </header>
+  <div id="toast" aria-live="polite" aria-atomic="true"></div>
+
+  <main id="mainContent">
+    <section class="card">
+      <h2>Apply to Vie for a Position</h2>
+      <p class="small muted">Demo only — applications are stored locally in your browser under <code>kdvs_aspirants</code> and require admin approval.</p>
+      <form id="aspForm" autocomplete="off" style="margin-top:10px">
+        <label for="aspName">Full name</label>
+        <input id="aspName" required placeholder="Your full name" />
+
+        <label for="aspPosition" style="margin-top:8px">Position</label>
+        <select id="aspPosition" required>
+          <option value="">Select position</option>
+          <option value="president">President</option>
+          <option value="governor">Governor</option>
+          <option value="senator">Senator</option>
+          <option value="mp">Member of Parliament (MP)</option>
+          <option value="mca">Member of County Assembly (MCA)</option>
+          <option value="women">Women Representative</option>
+          <option value="pwd">People With Disability Representative</option>
+          <option value="youth">Youth Representative</option>
+        </select>
+
+        <label for="aspManifesto" style="margin-top:8px">Manifesto (short)</label>
+        <textarea id="aspManifesto" placeholder="Key points of your manifesto"></textarea>
+
+        <div id="aspError" class="small" style="color:#b91c1c;margin-top:8px"></div>
+        <div id="aspSuccess" class="notice success small" style="display:none;margin-top:8px">Application submitted. An admin will review it shortly.</div>
+
+        <div class="row" style="margin-top:12px">
+          <button type="submit">Submit Application</button>
+          <button type="button" id="aspReset" class="ghost">Reset</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+<script>
+  function loadAspirants(){ try{ return JSON.parse(localStorage.getItem('kdvs_aspirants')||'{}'); } catch(e){ return {}; } }
+  function saveAspirants(obj){ localStorage.setItem('kdvs_aspirants', JSON.stringify(obj)); }
+  function genId(){ return 'asp_' + Date.now() + '_' + Math.random().toString(36).slice(2,6); }
+  function showToast(message, type='info'){
+    const host = document.getElementById('toast');
+    if(!host) return alert(message);
+    const item = document.createElement('div'); item.className='toast-item ' + type; item.innerHTML = `<span>${message}</span>`;
+    const close = document.createElement('button'); close.className='toast-close'; close.textContent='×'; close.setAttribute('aria-label','Close'); close.addEventListener('click', ()=> item.remove());
+    item.appendChild(close); host.appendChild(item); setTimeout(()=> item.remove(), 4000);
+  }
+
+  document.getElementById('aspForm').addEventListener('submit', (ev)=>{
+    ev.preventDefault();
+    const name = document.getElementById('aspName').value.trim();
+    const pos = document.getElementById('aspPosition').value;
+    const man = document.getElementById('aspManifesto').value.trim();
+    const err = document.getElementById('aspError');
+    const ok = document.getElementById('aspSuccess');
+    err.textContent=''; ok.style.display='none';
+
+    if(!name || !pos){ err.textContent='Please provide your full name and position.'; return; }
+
+    const store = loadAspirants();
+    const id = genId();
+    store[id] = { id, name, position: pos, manifesto: man, status:'pending', createdAt: new Date().toISOString() };
+    saveAspirants(store);
+
+    ok.style.display='block';
+    showToast('Application submitted. Awaiting admin approval.', 'success');
+    (ev.target).reset();
+  });
+
+  document.getElementById('aspReset').addEventListener('click', ()=>{
+    document.getElementById('aspForm').reset();
+    document.getElementById('aspError').textContent='';
+    document.getElementById('aspSuccess').style.display='none';
+  });
+</script>
+</body>
+</html>

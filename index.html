@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Online Voting - Kenya (Demo)</title>
+  <meta name="theme-color" content="#0b5cff" />
+  <meta name="color-scheme" content="light" />
+  <link rel="stylesheet" href="./styles.css" />
+  <style>
+    /* Flag background */
+    body{
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      margin:0;
+      background: url('https://upload.wikimedia.org/wikipedia/commons/4/49/Flag_of_Kenya.svg') no-repeat center center fixed;
+      background-size: cover;
+      color:#0b1220;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding-bottom:40px;
+    }
+
+    header{
+      background: rgba(3,3,3,0.6);
+      color: #fff;
+      padding: 14px 20px;
+      text-align:center;
+      position:sticky;
+      top:0;
+      z-index:20;
+      backdrop-filter: blur(4px);
+    }
+
+    main{
+      max-width:1100px;
+      margin:28px auto;
+      padding:22px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.97), rgba(250,250,255,0.95));
+      border-radius:12px;
+      box-shadow: 0 20px 50px rgba(2,6,23,0.35);
+    }
+
+    h1{margin:0;font-size:1.3rem}
+    h2{margin:0 0 12px 0;color:#0b2d66}
+    .muted{color:#64748b}
+    .hidden{display:none}
+
+    /* layout */
+    .center {max-width:760px;margin:0 auto}
+    .row {display:flex;gap:12px;align-items:center}
+    .grid {display:grid;gap:12px}
+    .grid-2 {grid-template-columns:1fr 1fr}
+    .form-card {padding:18px;border-radius:10px;background:white;box-shadow:0 6px 18px rgba(11,18,32,0.06)}
+
+    label{display:block;margin:8px 0 6px;font-weight:600;color:#0b2d66}
+    input,select{width:100%;padding:10px;border:1px solid #e6edf8;border-radius:8px;font-size:0.95rem}
+    button{background:#0b5cff;color:white;border:none;padding:10px 14px;border-radius:8px;cursor:pointer;margin:8px 4px;font-weight:700}
+    button.ghost{background:transparent;border:1px solid #cbd5e1;color:#0b2d66}
+    .small{font-size:.9rem;color:#475569}
+    .notice{background:#f8fafc;padding:10px;border-radius:8px;border:1px solid #e6eefc}
+
+    footer{margin-top:18px;text-align:center;color:#fff;padding:10px}
+
+    /* Candidate cards (voting page) */
+    .positions {display:grid;gap:18px}
+    .position-card{background:linear-gradient(180deg,#fff,#fbfdff);padding:14px;border-radius:12px;border:1px solid #e6eefc;box-shadow:0 10px 30px rgba(11,18,32,0.04)}
+    .position-title{font-size:1.05rem;margin-bottom:10px;color:#093169}
+    .candidates-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+    .candidate{
+      display:flex;gap:12px;align-items:center;padding:10px;border-radius:10px;border:1px solid #e6eefc;background:white;cursor:pointer;transition:transform .16s,box-shadow .16s;
+    }
+    .candidate:hover{transform:translateY(-6px);box-shadow:0 12px 30px rgba(11,40,120,0.08)}
+    .candidate.selected{border:2px solid #0b5cff;background:linear-gradient(180deg,#eef6ff,#f8fbff)}
+    .avatar{width:58px;height:58px;border-radius:10px;flex-shrink:0;background-size:cover;background-position:center;box-shadow:0 6px 18px rgba(2,6,23,0.08)}
+    .candidate-info{flex:1}
+    .candidate-name{font-weight:800;color:#08306a}
+    .candidate-sub{font-size:.88rem;color:#475569;margin-top:4px}
+
+    /* review & summary */
+    .vote-summary{background:#fff;padding:12px;border-radius:10px;border:1px dashed #cfe0ff}
+    .vote-row{display:flex;justify-content:space-between;padding:8px 4px;border-bottom:1px dashed #edf4ff}
+    .vote-row:last-child{border-bottom:none}
+
+    /* small UI */
+    .msg-error{color:#b91c1c;font-weight:700}
+    .captcha-row{display:flex;gap:8px;align-items:center}
+    .captcha-box{font-family:monospace;padding:10px 12px;background:#0f172a;color:#fff;border-radius:8px;letter-spacing:3px}
+    .link{color:#0b5cff;cursor:pointer;text-decoration:underline}
+
+    /* responsive */
+    @media (max-width:820px){
+      .grid-2 {grid-template-columns:1fr}
+      .candidate{flex-direction:row}
+      .avatar{width:48px;height:48px}
+    }
+
+    /* enhancements: responsiveness & accessibility */
+    *, *::before, *::after{ box-sizing: border-box }
+    .skip-link{ position:absolute; left:-9999px; top:auto; width:1px; height:1px; overflow:hidden }
+    .skip-link:focus{ left:12px; top:12px; width:auto; height:auto; background:#fff; color:#000; padding:8px 12px; z-index:9999; border-radius:6px; box-shadow:0 4px 12px rgba(0,0,0,.2) }
+
+    /* improve typography scaling */
+    h1{ font-size: clamp(1.1rem, 2.5vw, 1.6rem) }
+    h2{ font-size: clamp(1rem, 2vw, 1.25rem) }
+
+    /* media defaults */
+    img,svg,video,canvas{ max-width:100%; height:auto }
+
+    /* tap targets and focus outlines */
+    input,select{ min-height:44px }
+    button{ min-height:44px }
+    button:focus-visible, input:focus-visible, select:focus-visible{ outline:3px solid rgba(11,92,255,.35); outline-offset:2px }
+
+    /* anchor buttons */
+    a.btn{ display:inline-block; background:#0b5cff; color:#fff; border-radius:8px; padding:10px 14px; margin:8px 4px; font-weight:700; text-decoration:none; border:1px solid transparent }
+    a.btn.ghost{ background:transparent; border-color:#cbd5e1; color:#0b2d66 }
+
+    /* flexible rows on small screens */
+    .row{ flex-wrap:wrap }
+    .captcha-row{ flex-wrap:wrap }
+
+    /* reduce background jank on mobile and make buttons stack */
+    @media (max-width:560px){
+      body{ background-attachment:scroll }
+      main{ padding:16px }
+      section div[style*='display:flex']{ flex-wrap:wrap }
+      section div[style*='display:flex'] > button{ flex:1 1 100% }
+      section div[style*='display:flex'] > a.btn{ flex:1 1 100% }
+      button{ width:100% }
+      a.btn{ width:100% }
+    }
+
+    /* gentle upscaling on very wide screens */
+    @media (min-width:1200px){
+      main{ max-width:1200px }
+    }
+
+    /* respect reduced motion */
+    @media (prefers-reduced-motion:reduce){
+      *{ animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important }
+    }
+
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#mainContent">Skip to main content</a>
+  <header><h1>Online Voting — Kenya (Demo)</h1></header>
+  <div id="toast" aria-live="polite" aria-atomic="true"></div>
+
+  <main id="mainContent" class="center">
+    <!-- WELCOME -->
+    <section id="welcome" class="form-card">
+      <div class="notice">Demo client-side voting system — <strong>not secure for real elections</strong>. Use for testing only.</div>
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:12px">
+        <button id="btnGoRegister">Register</button>
+        <button id="btnGoLogin" class="ghost" style="border-color:#0b5cff;color:#0b5cff">Login</button>
+        <a href="./aspirants.html" class="btn ghost" style="border-color:#16a34a;color:#16a34a">Apply as Aspirant</a>
+      </div>
+    </section>
+
+    <!-- REGISTER -->
+    <section id="register" class="form-card hidden" style="margin-top:14px;">
+      <h2>Voter Registration</h2>
+      <p class="small muted">Enter your electoral boundary details (County → Sub-county → Ward → Polling station).</p>
+      <form id="registerForm" autocomplete="off">
+        <div class="grid grid-2">
+          <div>
+            <label for="regId">ID Number (8 digits)</label>
+            <input id="regId" required pattern="\d{8}" placeholder="e.g. 12345678">
+          </div>
+          <div>
+            <label for="regPassword">Create password</label>
+            <input id="regPassword" type="password" required minlength="6" placeholder="min 6 characters">
+          </div>
+        </div>
+
+        <div class="grid grid-2">
+          <div>
+            <label for="regConfirm">Confirm password</label>
+            <input id="regConfirm" type="password" required>
+          </div>
+          <div>
+            <label for="regPhone">Phone (optional)</label>
+            <input id="regPhone" type="text" placeholder="+2547...">
+          </div>
+        </div>
+
+        <!-- cascading selects -->
+        <div class="grid grid-2" style="margin-top:6px">
+          <div>
+            <label for="regCounty">County</label>
+            <select id="regCounty" required>
+              <option value="">Select county</option>
+            </select>
+          </div>
+          <div>
+            <label for="regSubcounty">Sub-county</label>
+            <select id="regSubcounty" required>
+              <option value="">Select sub-county</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-2" style="margin-top:6px">
+          <div>
+            <label for="regWard">Ward</label>
+            <select id="regWard" required>
+              <option value="">Select ward</option>
+            </select>
+          </div>
+          <div>
+            <label for="regPolling">Polling Station</label>
+            <select id="regPolling" required>
+              <option value="">Select polling station</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-top:10px" class="captcha-row">
+          <div class="captcha-box" id="captchaText">-----</div>
+          <button type="button" id="refreshCaptcha" class="ghost">↻</button>
+          <input id="captchaInput" placeholder="Enter code" style="flex:1">
+        </div>
+
+        <div id="regError" class="msg-error small" style="margin-top:8px"></div>
+
+        <div style="margin-top:12px;display:flex;gap:10px">
+          <button type="submit">Register</button>
+          <button type="button" id="btnRegCancel" class="ghost">Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- LOGIN -->
+    <section id="login" class="form-card hidden" style="margin-top:14px;">
+      <h2>Login</h2>
+      <form id="loginForm" autocomplete="off">
+        <label for="loginId">ID Number</label>
+        <input id="loginId" required pattern="\d{8}" placeholder="12345678">
+        <label for="loginPassword" style="margin-top:8px">Password</label>
+        <input id="loginPassword" type="password" required placeholder="Your password">
+        <div id="loginError" class="msg-error small" style="margin-top:8px"></div>
+
+        <div style="margin-top:12px;display:flex;gap:10px">
+          <button type="submit">Login</button>
+          <button type="button" id="btnLoginCancel" class="ghost">Back</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- VOTING -->
+    <section id="voting" class="hidden" style="margin-top:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h2>Cast Your Vote</h2>
+        <div class="small muted">Logged in as <strong id="voterBadge">—</strong></div>
+      </div>
+
+      <div class="positions" id="positionsContainer" style="margin-top:12px"></div>
+
+      <div style="display:flex;gap:10px;margin-top:12px">
+        <button id="btnSubmitBallot">Submit Votes</button>
+        <button id="btnLogoutFromVoting" class="ghost">Logout</button>
+      </div>
+    </section>
+
+    <!-- REVIEW -->
+    <section id="review" class="form-card hidden" style="margin-top:14px;">
+      <h2>Review Your Votes</h2>
+      <p class="small muted">Check each selection carefully before confirming.</p>
+      <div class="vote-summary" id="voteSummary" style="margin-top:12px"></div>
+      <div style="display:flex;gap:10px;margin-top:12px">
+        <button id="btnConfirmToRules">Confirm (If correct)</button>
+        <button id="btnEditVotes" class="ghost">Edit votes</button>
+      </div>
+    </section>
+
+    <!-- RULES -->
+    <section id="rules" class="form-card hidden" style="margin-top:14px">
+      <h2>Rules & Regulations</h2>
+      <div style="max-height:260px;overflow:auto;padding:12px;border-radius:8px;border:1px solid #e6eefc;background:#fbfdff">
+        <ol>
+          <li>Each registered voter may vote only once.</li>
+          <li>Voting is final after final submission.</li>
+          <li>Do not share your login credentials.</li>
+          <li>This demo stores data locally and is not legally binding.</li>
+        </ol>
+      </div>
+
+      <label style="margin-top:10px"><input type="checkbox" id="acceptRules"> I accept the rules and regulations</label>
+
+      <div style="display:flex;gap:10px;margin-top:12px">
+        <button id="btnFinalSubmit" disabled>Final Submit</button>
+        <button id="btnBackToReview" class="ghost">Back</button>
+      </div>
+    </section>
+
+    <!-- DONE -->
+    <section id="done" class="form-card hidden" style="margin-top:14px">
+      <h2>Thank you</h2>
+      <p class="small muted">Your vote has been recorded. Below are your submitted choices.</p>
+      <div id="finalVotes" style="margin-top:10px"></div>
+      <div style="margin-top:12px"><button id="btnDoneLogout">Logout</button></div>
+    </section>
+
+    <div style="height:18px"></div>
+  </main>
+
+  <footer style="text-align:center">© Online Voting · <a href="./admin.html" style="color:#fff;text-decoration:underline">Admin</a></footer>
+
+<script>
+/*
+  Extended demo:
+  - Registration captures County -> Subcounty -> Ward -> Polling Station
+  - Voting page improved visually
+  - Uses localStorage key 'kdvs_users'
+  - Small sample of realistic boundaries included (expandable)
+*/
+
+/* -------------------------
+   Sample boundary dataset
+   (small subset for demo)
+   ------------------------- */
+const BOUNDARIES = {
+  "Nairobi": {
+    "Westlands": {
+      "Highridge": ["Highridge Primary Polling 1", "Highridge Primary Polling 2"],
+      "Parklands": ["Parklands Civic Poll 1", "Parklands Civic Poll 2"]
+    },
+    "Langata": {
+      "Karen": ["Karen Primary PS A", "Karen Primary PS B"],
+      "South C": ["South C Polling Centre"]
+    }
+  },
+  "Mombasa": {
+    "Kisauni": {
+      "Bamburi": ["Bamburi Primary Polling 1","Bamburi Primary Polling 2"],
+      "Junda": ["Junda Polling Station"]
+    },
+    "Likoni": {
+      "Likoni": ["Likoni Hall Poll 1"],
+      "Mtongwe": ["Mtongwe Community PS"]
+    }
+  },
+  "Kisumu": {
+    "Kisumu East": {
+      "Kibos": ["Kibos Polling Centre 1"],
+      "Kochieng": ["Kochieng Primary Poll"]
+    },
+    "Kisumu West": {
+      "Central Kisumu": ["Central PS A", "Central PS B"]
+    }
+  }
+};
+
+/* -------------------------
+   Candidate lists (unchanged)
+   ------------------------- */
+const CANDIDATES = {
+  president: ['michael kioko','joseph uhuru','justus kalonzo','stephen kim'],
+  governor: ['salome muindi','olekaelo tim'],
+  senator: ['michael john','mirriam kioko'],
+  mp: ['samson kiilu','kioko mutiso'],
+  mca: ['timothy samperu','samuel kitonyi'],
+  women: ['jedidah','salome'],
+  pwd: ['victor','vincent'],
+  youth: ['daniel','mheshimiwa maalim']
+};
+
+/* -------------------------
+   Helpers & UI shortcuts
+   ------------------------- */
+const $ = id => document.getElementById(id);
+const show = (id) => {
+  ['welcome','register','login','voting','review','rules','done'].forEach(s=>{
+    $(s).classList.add('hidden');
+  });
+  $(id).classList.remove('hidden');
+};
+function showToast(message, type='info'){
+  const host = $('toast');
+  if(!host) return alert(message);
+  const item = document.createElement('div');
+  item.className = 'toast-item ' + type;
+  item.innerHTML = `<span>${message}</span>`;
+  const close = document.createElement('button'); close.className='toast-close'; close.textContent='×'; close.setAttribute('aria-label','Close');
+  close.addEventListener('click', ()=> item.remove());
+  item.appendChild(close);
+  host.appendChild(item);
+  setTimeout(()=>{ item.remove(); }, 4000);
+}
+const loadUsers = () => JSON.parse(localStorage.getItem('kdvs_users')||'{}');
+const saveUsers = (x) => localStorage.setItem('kdvs_users', JSON.stringify(x));
+let currentCaptcha = '';
+let currentUserId = null;
+let tempBallot = {};
+
+/* -------------------------
+   Init UI values
+   ------------------------- */
+(function init(){
+  // populate county dropdown from BOUNDARIES
+  const countySel = $('regCounty');
+  Object.keys(BOUNDARIES).forEach(c=>{
+    const o = document.createElement('option'); o.value = c; o.textContent = c; countySel.appendChild(o);
+  });
+  generateCaptcha();
+  show('welcome');
+})();
+
+/* -------------------------
+   CAPTCHA
+   ------------------------- */
+function generateCaptcha(){
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let s = '';
+  for(let i=0;i<5;i++) s += chars[Math.floor(Math.random()*chars.length)];
+  currentCaptcha = s;
+  $('captchaText').textContent = s;
+}
+$('refreshCaptcha').addEventListener('click', ()=> { generateCaptcha(); $('captchaInput').value=''; });
+
+/* -------------------------
+   Cascading selects handlers
+   ------------------------- */
+$('regCounty').addEventListener('change', (e)=>{
+  const county = e.target.value;
+  const subSel = $('regSubcounty');
+  subSel.innerHTML = '<option value="">Select sub-county</option>';
+  $('regWard').innerHTML = '<option value="">Select ward</option>';
+  $('regPolling').innerHTML = '<option value="">Select polling station</option>';
+  if(!county) return;
+  const subs = Object.keys(BOUNDARIES[county]||{});
+  subs.forEach(s=>{
+    const o = document.createElement('option'); o.value = s; o.textContent = s; subSel.appendChild(o);
+  });
+});
+
+$('regSubcounty').addEventListener('change', (e)=>{
+  const county = $('regCounty').value;
+  const sub = e.target.value;
+  const wardSel = $('regWard');
+  wardSel.innerHTML = '<option value="">Select ward</option>';
+  $('regPolling').innerHTML = '<option value="">Select polling station</option>';
+  if(!county || !sub) return;
+  const wards = Object.keys(BOUNDARIES[county][sub]||{});
+  wards.forEach(w=>{
+    const o = document.createElement('option'); o.value = w; o.textContent = w; wardSel.appendChild(o);
+  });
+});
+
+$('regWard').addEventListener('change', (e)=>{
+  const county = $('regCounty').value;
+  const sub = $('regSubcounty').value;
+  const ward = e.target.value;
+  const pollSel = $('regPolling');
+  pollSel.innerHTML = '<option value="">Select polling station</option>';
+  if(!county || !sub || !ward) return;
+  const polls = BOUNDARIES[county][sub][ward] || [];
+  polls.forEach(p=>{
+    const o = document.createElement('option'); o.value = p; o.textContent = p; pollSel.appendChild(o);
+  });
+});
+
+/* -------------------------
+   Navigation - register/login buttons
+   ------------------------- */
+$('btnGoRegister').addEventListener('click', ()=> { show('register'); $('regError').textContent=''; });
+$('btnGoLogin').addEventListener('click', ()=> { show('login'); $('loginError').textContent=''; });
+$('btnRegCancel').addEventListener('click', ()=> show('welcome'));
+$('btnLoginCancel').addEventListener('click', ()=> show('welcome'));
+
+/* -------------------------
+   Registration handler
+   ------------------------- */
+$('registerForm').addEventListener('submit', (ev)=>{
+  ev.preventDefault();
+  $('regError').textContent = '';
+
+  const id = $('regId').value.trim();
+  const password = $('regPassword').value;
+  const confirm = $('regConfirm').value;
+  const phone = $('regPhone').value.trim();
+  const county = $('regCounty').value;
+  const sub = $('regSubcounty').value;
+  const ward = $('regWard').value;
+  const polling = $('regPolling').value;
+  const captcha = $('captchaInput').value.trim();
+
+  if(!/^\d{8}$/.test(id)){ $('regError').textContent='ID must be exactly 8 digits.'; return; }
+  if(password.length < 6){ $('regError').textContent='Password must be at least 6 characters.'; return; }
+  if(password !== confirm){ $('regError').textContent='Passwords do not match.'; return; }
+  if(!county || !sub || !ward || !polling){ $('regError').textContent='Please select county, sub-county, ward and polling station.'; return; }
+  if(captcha !== currentCaptcha){ $('regError').textContent='CAPTCHA incorrect.'; return; }
+
+  const users = loadUsers();
+  if(users[id]){ $('regError').textContent='This ID is already registered. Please login.'; return; }
+
+  users[id] = {
+    password,
+    phone,
+    county, sub, ward, polling,
+    votes: null,
+    voted: false,
+    createdAt: (new Date()).toISOString()
+  };
+
+  saveUsers(users);
+  showToast('Registration successful. Please login.', 'success');
+  $('registerForm').reset();
+  generateCaptcha();
+  show('login');
+});
+
+/* -------------------------
+   Login handler
+   ------------------------- */
+$('loginForm').addEventListener('submit', (ev)=>{
+  ev.preventDefault();
+  $('loginError').textContent = '';
+
+  const id = $('loginId').value.trim();
+  const password = $('loginPassword').value;
+
+  if(!/^\d{8}$/.test(id)){ $('loginError').textContent='ID must be exactly 8 digits.'; return; }
+
+  const users = loadUsers();
+  const u = users[id];
+  if(!u || u.password !== password){ $('loginError').textContent='Invalid ID or password.'; return; }
+
+  currentUserId = id;
+  $('voterBadge').textContent = id;
+
+  if(u.voted){
+    // show final votes
+    showFinalVotesForCurrent();
+    return;
+  }
+
+  // Build voting UI
+  buildVotingUI();
+  show('voting');
+});
+
+/* -------------------------
+   Build voting UI (cards)
+   ------------------------- */
+function buildVotingUI(){
+  const container = $('positionsContainer');
+  container.innerHTML = '';
+  tempBallot = {};
+
+  Object.keys(CANDIDATES).forEach(position=>{
+    const card = document.createElement('div'); card.className = 'position-card';
+    const title = document.createElement('div'); title.className = 'position-title'; title.textContent = positionLabel(position);
+    card.appendChild(title);
+    const grid = document.createElement('div'); grid.className = 'candidates-grid';
+
+    const candList = mergedCandidatesFor(position);
+    if(!candList.length){
+      const empty = document.createElement('div');
+      empty.className = 'small muted';
+      empty.textContent = 'No candidates yet.';
+      card.appendChild(empty);
+    }
+
+    candList.forEach(cand=>{
+      const item = document.createElement('div');
+      item.className = 'candidate';
+      item.tabIndex = 0;
+      // placeholder avatar: initials with gradient
+      const initials = cand.split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase();
+      const avatar = document.createElement('div');
+      avatar.className = 'avatar';
+      avatar.style.background = randomGradientFor(cand);
+      avatar.textContent = '';
+      avatar.style.display='block';
+      avatar.style.flex='0 0 58px';
+      avatar.style.width='58px';
+      avatar.style.height='58px';
+      avatar.style.borderRadius='10px';
+      avatar.style.backgroundSize='cover';
+
+      const info = document.createElement('div'); info.className = 'candidate-info';
+      const name = document.createElement('div'); name.className = 'candidate-name'; name.textContent = toTitleCase(cand);
+      const sub = document.createElement('div'); sub.className = 'candidate-sub'; sub.textContent = `Running for ${positionLabel(position)}`;
+      info.appendChild(name); info.appendChild(sub);
+
+      item.appendChild(avatar); item.appendChild(info);
+
+      // click handler selects
+      item.addEventListener('click', ()=>{
+        // deselect other candidates in same pos
+        const all = grid.querySelectorAll('.candidate');
+        all.forEach(a=>a.classList.remove('selected'));
+        item.classList.add('selected');
+        tempBallot[position] = cand;
+      });
+      item.addEventListener('keydown', (ev)=>{
+        if(ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); item.click(); }
+      });
+      grid.appendChild(item);
+    });
+
+    card.appendChild(grid);
+    container.appendChild(card);
+  });
+}
+
+/* -------------------------
+   Submit ballot -> review
+   ------------------------- */
+$('btnSubmitBallot').addEventListener('click', ()=>{
+  // ensure all positions selected
+  const missing = Object.keys(CANDIDATES).filter(pos => !tempBallot[pos]);
+  if(missing.length){
+    showToast('Please select a candidate for: ' + missing.map(positionLabel).join(', '), 'error');
+    return;
+  }
+  renderVoteSummary();
+  show('review');
+});
+
+function renderVoteSummary(){
+  const s = $('voteSummary');
+  s.innerHTML = '';
+  Object.keys(tempBallot).forEach(pos=>{
+    const row = document.createElement('div'); row.className='vote-row';
+    const left = document.createElement('div'); left.innerHTML = `<strong>${positionLabel(pos)}</strong>`;
+    const right = document.createElement('div'); right.textContent = toTitleCase(tempBallot[pos]);
+    row.appendChild(left); row.appendChild(right);
+    s.appendChild(row);
+  });
+}
+
+/* -------------------------
+   Review -> rules -> final submit
+   ------------------------- */
+$('btnEditVotes').addEventListener('click', ()=> show('voting'));
+$('btnConfirmToRules').addEventListener('click', ()=> show('rules'));
+$('btnBackToReview').addEventListener('click', ()=> show('review'));
+
+$('acceptRules').addEventListener('change', function(){
+  $('btnFinalSubmit').disabled = !this.checked;
+});
+
+$('btnFinalSubmit').addEventListener('click', ()=>{
+  if(!currentUserId){ alert('No logged in user.'); show('login'); return; }
+  const users = loadUsers();
+  const u = users[currentUserId];
+  if(!u){ alert('User missing.'); show('login'); return; }
+  if(u.voted){ alert('You have already voted.'); showFinalVotesForCurrent(); return; }
+
+  u.votes = tempBallot;
+  u.voted = true;
+  u.votedAt = (new Date()).toISOString();
+  users[currentUserId] = u;
+  saveUsers(users);
+
+  showToast('Vote recorded — thank you for voting!', 'success');
+  showFinalVotesForCurrent();
+});
+
+/* -------------------------
+   Final votes display & logout
+   ------------------------- */
+function showFinalVotesForCurrent(){
+  const users = loadUsers();
+  const u = users[currentUserId];
+  if(!u){ show('login'); return; }
+  const container = $('finalVotes'); container.innerHTML = '';
+
+  const meta = document.createElement('div'); meta.className='small muted';
+  meta.innerHTML = `Voter ID: <strong>${currentUserId}</strong><br>County: ${u.county} • Sub-county: ${u.sub} • Ward: ${u.ward} • Polling: ${u.polling}<hr style="margin:8px 0">`;
+  container.appendChild(meta);
+
+  if(u.votes){
+    Object.keys(u.votes).forEach(pos=>{
+      const p = document.createElement('p');
+      p.innerHTML = `<strong>${positionLabel(pos)}:</strong> ${toTitleCase(u.votes[pos])}`;
+      container.appendChild(p);
+    });
+  } else {
+    container.innerHTML = '<p class="small muted">No votes recorded.</p>';
+  }
+  show('done');
+}
+
+$('btnLogoutFromVoting').addEventListener('click', ()=>{
+  if(confirm('Logout? Unsaved ballot will be lost.')) doLogout();
+});
+$('btnDoneLogout').addEventListener('click', doLogout);
+$('btnLoginCancel').addEventListener('click', doLogout);
+
+function doLogout(){
+  currentUserId = null;
+  tempBallot = {};
+  $('registerForm').reset();
+  $('loginForm').reset();
+  $('captchaInput').value = '';
+  $('acceptRules').checked = false;
+  $('btnFinalSubmit').disabled = true;
+  $('voterBadge').textContent = '—';
+  show('welcome');
+}
+
+/* -------------------------
+   Utility helpers
+   ------------------------- */
+function toTitleCase(s){
+  return s.split(' ').map(w=> w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+}
+function positionLabel(key){
+  switch(key){
+    case 'president': return 'President';
+    case 'governor': return 'Governor';
+    case 'senator': return 'Senator';
+    case 'mp': return 'Member of Parliament (MP)';
+    case 'mca': return 'Member of County Assembly (MCA)';
+    case 'women': return 'Women Representative';
+    case 'pwd': return 'People With Disability Representative';
+    case 'youth': return 'Youth Representative';
+    default: return key;
+  }
+}
+function randomGradientFor(seed){
+  // deterministic-ish gradient by hashing seed
+  let h=0; for(let i=0;i<seed.length;i++) h=(h<<5)-h+seed.charCodeAt(i);
+  const a = Math.abs(h).toString().slice(-6);
+  const col1 = '#'+a.slice(0,3).padEnd(3,'0');
+  const col2 = '#'+a.slice(3).padEnd(3,'0');
+  // fallback if not valid: use fixed set
+  const palette = [
+    'linear-gradient(135deg,#f97316,#f43f5e)',
+    'linear-gradient(135deg,#06b6d4,#0891b2)',
+    'linear-gradient(135deg,#7c3aed,#c026d3)',
+    'linear-gradient(135deg,#10b981,#059669)',
+    'linear-gradient(135deg,#3b82f6,#0ea5e9)'
+  ];
+  return palette[Math.abs(h) % palette.length];
+}
+
+/* -------------------------
+   Aspirants integration (approved -> dynamic candidates)
+   ------------------------- */
+function loadAspirantsStore(){
+  try{ return JSON.parse(localStorage.getItem('kdvs_aspirants')||'{}'); } catch(e){ return {}; }
+}
+function getApprovedAspirantsByPosition(){
+  const store = loadAspirantsStore();
+  const out = {};
+  Object.values(store).forEach(r=>{
+    if(r && r.status === 'approved' && r.position && r.name){
+      const pos = r.position;
+      const nm = String(r.name).trim().toLowerCase();
+      if(!out[pos]) out[pos] = [];
+      out[pos].push(nm);
+    }
+  });
+  return out;
+}
+function mergedCandidatesFor(position){
+  const base = (CANDIDATES[position] || []).map(s=> String(s).toLowerCase());
+  const extraMap = getApprovedAspirantsByPosition();
+  const extra = (extraMap[position] || []);
+  return Array.from(new Set([...base, ...extra]));
+}
+
+/* -------------------------
+   For demo: simple console utility
+   ------------------------- */
+window.clearDemoData = function(){
+  if(confirm('Clear all demo users? This deletes localStorage key kdvs_users.')){
+    localStorage.removeItem('kdvs_users'); showToast('Demo data cleared.', 'success'); location.reload();
+  }
+};
+
+// generate initial captcha
+generateCaptcha();
+
+</script>
+</body>
+</html>
+
+
